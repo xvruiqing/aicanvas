@@ -1,103 +1,134 @@
-import Image from "next/image";
+'use client';
+
+import { useState, useRef } from 'react';
+import CanvasComponent, { CanvasRef } from '@/components/CanvasComponent';
+import { downloadImage as downloadImageUtil } from '@/utils/canvasUtils';
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [tool, setTool] = useState('pen');
+  const [color, setColor] = useState('#000000');
+  const [brushSize, setBrushSize] = useState(5);
+  
+  const canvasRef = useRef<CanvasRef>(null);
+  
+  const clearCanvas = () => {
+    canvasRef.current?.clearCanvas();
+  };
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  const downloadImage = (format: 'png' | 'jpeg' | 'webp') => {
+    const canvas = canvasRef.current?.getCanvas();
+    if (!canvas) return;
+    
+    downloadImageUtil(canvas, format);
+  };
+
+  return (
+    <div className="flex flex-col h-screen">
+      {/* Top menu bar for mobile */}
+      <div className="md:hidden bg-gray-200 p-3 flex justify-between items-center">
+        <button 
+          onClick={() => setIsMenuOpen(!isMenuOpen)}
+          className="p-2 bg-gray-300 rounded"
+        >
+          Menu
+        </button>
+        <h1 className="text-xl font-bold">AI Canvas</h1>
+        <div className="w-10"></div> {/* Spacer for alignment */}
+      </div>
+
+      <div className="flex flex-1 overflow-hidden">
+        {/* Left sidebar - hidden on mobile when menu is closed */}
+        <div className={`${isMenuOpen ? 'absolute md:relative z-10 h-full w-64 bg-white shadow-lg' : 'hidden md:block md:relative md:z-auto md:h-full md:w-64 md:bg-white md:shadow-lg'} flex flex-col`}>
+          <div className="p-4">
+            <h2 className="text-lg font-semibold mb-4">Tools</h2>
+            
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium mb-1">Tool</label>
+                <div className="flex space-x-2">
+                  <button 
+                    className={`p-2 rounded ${tool === 'pen' ? 'bg-blue-500 text-white' : 'bg-gray-200'}`}
+                    onClick={() => setTool('pen')}
+                  >
+                    Pen
+                  </button>
+                  <button 
+                    className={`p-2 rounded ${tool === 'eraser' ? 'bg-blue-500 text-white' : 'bg-gray-200'}`}
+                    onClick={() => setTool('eraser')}
+                  >
+                    Eraser
+                  </button>
+                </div>
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium mb-1">Color</label>
+                <input 
+                  type="color" 
+                  value={color} 
+                  onChange={(e) => setColor(e.target.value)}
+                  className="w-full h-10"
+                />
+              </div>
+              
+              <div>
+                <label className="block text-sm font-medium mb-1">
+                  Brush Size: {brushSize}px
+                </label>
+                <input 
+                  type="range" 
+                  min="1" 
+                  max="50" 
+                  value={brushSize} 
+                  onChange={(e) => setBrushSize(parseInt(e.target.value))}
+                  className="w-full"
+                />
+              </div>
+              
+              <div className="flex flex-col space-y-2">
+                <button 
+                  onClick={clearCanvas}
+                  className="p-2 bg-red-500 text-white rounded"
+                >
+                  Clear Canvas
+                </button>
+                
+                <div className="flex space-x-2">
+                  <button 
+                    onClick={() => downloadImage('png')}
+                    className="p-2 bg-green-500 text-white rounded flex-1"
+                  >
+                    PNG
+                  </button>
+                  <button 
+                    onClick={() => downloadImage('jpeg')}
+                    className="p-2 bg-green-500 text-white rounded flex-1"
+                  >
+                    JPEG
+                  </button>
+                  <button 
+                    onClick={() => downloadImage('webp')}
+                    className="p-2 bg-green-500 text-white rounded flex-1"
+                  >
+                    WEBP
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+
+        {/* Main canvas area */}
+        <div className="flex-1 relative bg-gray-100">
+          {tool === 'eraser' && (
+            <div className="absolute top-4 left-4 bg-red-500 text-white px-2 py-1 rounded z-10">
+              Eraser Mode
+            </div>
+          )}
+          <CanvasComponent ref={canvasRef} tool={tool} color={color} brushSize={brushSize} />
+        </div>
+      </div>
     </div>
   );
 }
